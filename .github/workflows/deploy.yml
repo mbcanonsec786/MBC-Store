@@ -8,15 +8,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
+      - name: Unzip project (any zip name)
         run: |
-          if [ -f mbc-store.zip ]; then unzip -o mbc-store.zip; fi
           ls -la
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z"; done
+          find . -maxdepth 3 -name firebase.json
       - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          channelId: live
-          projectId: mbc-store-bd9c1
-          entryPoint: ./mbc-store
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > /tmp/firebase-key.json
+          DIR=$(dirname "$(find . -name firebase.json -not -path '*/node_modules/*' | head -1)")
+          echo "Deploying from: $DIR"
+          cd "$DIR"
+          npm install -g firebase-tools
+          GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-key.json firebase deploy --only hosting --project mbc-store-bd9c1 --non-interactive
